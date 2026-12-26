@@ -221,7 +221,7 @@ jobs:
             tools\larp-shader-baker.exe       着色器包烘焙器
           其余文件（docs/、shaders/ 等）与官方 LarpMoreBetter-0.9.1.zip 完全相同。
           汉化补丁源码：https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN
-          "# | Set-Content (Join-Path $launcherDir 'zh-CN-README.txt') -Encoding utf8
+          "@ | Set-Content (Join-Path $launcherDir 'zh-CN-README.txt') -Encoding utf8
           Compress-Archive -Path "$full\*" -DestinationPath "$dist\LarpMoreBetter-0.9.1-zh-full.zip" -Force
           $lines = Get-Content "$dist\SHA256SUMS.txt"
           foreach ($z in @('LarpMoreBetter-0.9.1-zh-full.zip', 'LarpMoreBetter-0.9.1-zh-binaries.zip')) {
