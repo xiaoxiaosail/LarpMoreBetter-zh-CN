@@ -81,3 +81,5 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,009 个文件、+50
 - 启动器内“更新并重启”或重新解压官方包会覆盖回英文文件；升级上游新版本后需等本补丁重新适配。
 - 上游对原生运行时的文件做了可复现构建声明；本补丁改动了 `larp-core` / `larp-ui` / `larp-gpu` 源码，因此两个 `larp_runtime*.dll` 的哈希必然与官方不同，这是汉化的预期结果；`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe` 源码未改，哈希见上表（可能因 runner 环境/时间戳与官方略有差异，功能一致）。
 - 与 v0.8.1 一样，本汉化不修改任何着色器源码与缓存键，不会导致额外重编着色器；v0.9.1 自身要求 v0.8.x 旧着色器缓存作废一次（上游行为，与本补丁无关）。
+- **已用官方 v0.9.1 完成过 Native Setup 的旧目录**：`larp-manifest.json` 的 `output_sha256` 记录了转换时 `larp_runtime.dll` 的 SHA-256；换成本汉化的 `larp_runtime.dll` 后，`native_setup/ready.rs` 的 `check_ready_with_runtime_variant()` 会检测到哈希不一致并提示 “The update changed larp_runtime.dll. Open the launcher and run setup again to update the executable and keep the texture packs”。按提示重跑 Native Setup（Prepare to Play / 预烘焙）即可：纹理包与源目录匹配会直接沿用，不会重新烘焙；只重做转换与依赖新运行时哈希的着色器步。全新目录直接使用汉化完整包不存在此问题。
+- `release-manifest.json` 保留官方原样（版本 `0.9.1`、`shader_cache_epoch` `v090-1`、组件 commit 等不变，供启动器读取版本/缓存纪元与更新校验；其中 `files` 里的 7 个被替换文件哈希仍是官方值——启动器本地运行不校验该字段，只有“在线更新下载包”才会按新包自己的 manifest 校验）。

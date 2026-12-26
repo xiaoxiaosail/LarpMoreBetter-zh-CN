@@ -23,6 +23,7 @@
 2. 备份官方的 `larp-launcher.exe` 与 `tools\` 文件夹。
 3. 把 `LarpMoreBetter-0.9.1-zh-full.zip` 解压覆盖到该目录（或只把 `binaries.zip` 里的文件覆盖到 `larp-launcher.exe` 与 `tools\`）。
 4. 运行 `larp-launcher.exe`。不需要重新烘焙纹理包；本汉化不改着色器源码，不影响缓存键。
+   - **已用官方 v0.9.1 跑过 Native Setup 的目录**：换入汉化运行时后，启动器会提示 `The update changed larp_runtime.dll. Open the launcher and run setup again…`——按提示重跑一次 Native Setup（Prepare to Play）即可，纹理包会直接沿用、不会重烘。全新目录直接装完整包则不需要。
 5. 回滚：还原备份的 `larp-launcher.exe` 与 `tools\` 即可。
 
 > v0.9.1 上游本身要求：v0.8.x 的旧着色器缓存不可复用（首次启动会重编着色器，属上游行为，与本汉化无关）；已有 `.txp` 纹理包可沿用。

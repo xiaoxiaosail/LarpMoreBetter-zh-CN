@@ -55,6 +55,8 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,000 个文件、+50
 
 > 回滚：把备份的 `.orig` 改回原名（或还原 `tools\`）即可。
 >
+> **已用官方 v0.9.1 完成过 Native Setup 的旧目录**：`larp-manifest.json` 里记录了转换时 `larp_runtime.dll` 的 SHA-256，换成汉化运行时后启动器会提示 “The update changed larp_runtime.dll. Open the launcher and run setup again…”——按提示重跑一次 Native Setup（Prepare to Play）即可：纹理包按源目录校验后直接沿用，不会重新烘焙，只是重新生成 `larp.exe` 与清单。全新目录直接装汉化包则无此步骤。
+>
 > 本汉化不修改任何着色器源码，v0.9.1 官方已有的着色器缓存 / 纹理包可直接复用。
 
 ## 语言切换
