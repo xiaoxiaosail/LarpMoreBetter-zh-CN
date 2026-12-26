@@ -2,11 +2,15 @@ name: Build v0.9.1 zh-CN
 
 on:
   workflow_dispatch:
+    inputs:
+      launcher_only:
+        description: 'Only rebuild larp-launcher.exe and reuse localized runtime DLLs from release v0.9.1-zh.1'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
       - 'v0.9.1/*.patch'
-      - '.github/workflows/build-v0.9.1.yml'
     tags:
       - 'v0.9.1-zh*'
 
@@ -41,6 +45,31 @@ jobs:
           path: src
           submodules: recursive
           fetch-depth: 1
+
+      - name: Force LF line endings of signed launcher fixture
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          # The Windows runner checks out with core.autocrlf=true, which turns the
+          # embedded Ed25519-signed index.sha256 and compat JSONs into CRLF and
+          # makes the launcher fail at runtime with "Verification equation was not
+          # satisfied". Re-checkout the whole fixture directory as LF and verify it.
+          git config core.autocrlf false
+          Remove-Item 'launcher\compat\v0.6' -Recurse -Force
+          git checkout -- launcher/compat/v0.6
+          $dir = 'launcher\compat\v0.6'
+          foreach ($f in Get-ChildItem $dir -File | Where-Object { $_.Extension -in '.json', '.sha256' }) {
+            if ([IO.File]::ReadAllBytes($f.FullName) -contains 13) { throw "CRLF remains in $($f.Name)" }
+          }
+          foreach ($line in ((Get-Content "$dir\index.sha256" -Raw) -split "`n")) {
+            if (-not $line.Trim()) { continue }
+            $h, $name = $line -split '  ', 2
+            $got = (Get-FileHash (Join-Path $dir $name) -Algorithm SHA256).Hash.ToLower()
+            if ($got -ne $h) { throw "fixture digest mismatch: $name" }
+          }
+          Write-Host 'signed fixture is LF and all digests match index.sha256'
 
       - name: Apply zh-CN patch
         shell: pwsh
@@ -82,6 +111,7 @@ jobs:
           Remove-Item "target" -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Build runtime x86-64-v3 (larp_runtime.dll, dist profile)
+        if: ${{ !inputs.launcher_only }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -94,6 +124,7 @@ jobs:
           Remove-Item "target\x86_64-pc-windows-msvc\dist" -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Build runtime Zen 5 (larp_runtime_znver5.dll, release-znver5 profile)
+        if: ${{ !inputs.launcher_only }}
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -104,6 +135,33 @@ jobs:
           Copy-Item "target\x86_64-pc-windows-msvc\release-znver5\larp_runtime.dll" "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime_znver5.dll"
           Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime_znver5.dll" | Select-Object Name,Length
           Remove-Item "target\x86_64-pc-windows-msvc\release-znver5" -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Reuse localized runtime DLLs (launcher_only)
+        if: ${{ inputs.launcher_only }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tmp = "$env:GITHUB_WORKSPACE\runtime-src"
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          gh release download v0.9.1-zh.1 -R $env:GITHUB_REPOSITORY -p LarpMoreBetter-0.9.1-zh-binaries.zip -D $tmp --clobber
+          tar.exe -xf "$tmp\LarpMoreBetter-0.9.1-zh-binaries.zip" -C $tmp
+          $out = "$env:GITHUB_WORKSPACE\stage\tools"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $expected = @{
+            'larp_runtime.dll' = '629171b010b727511ca2862cd22704c8ca547fc5990af06cf4fd94ce92fb48f2'
+            'larp_runtime_znver5.dll' = '426cf4de86cbfc7f16734c8ec0c5092ace3fb7b00d6f26443813505548ac6a07'
+          }
+          foreach ($f in $expected.Keys) {
+            $src = Get-ChildItem -Path $tmp -Recurse -File -Filter $f | Select-Object -First 1
+            if (-not $src) { throw "runtime not found in release asset: $f" }
+            $got = (Get-FileHash $src.FullName -Algorithm SHA256).Hash.ToLower()
+            if ($got -ne $expected[$f]) { throw "unexpected runtime hash for $f : $got" }
+            Copy-Item $src.FullName (Join-Path $out $f) -Force
+            Write-Host "reused $f $got"
+          }
 
       - name: Assemble binaries package
         shell: pwsh
