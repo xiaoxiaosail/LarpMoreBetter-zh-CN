@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.1-zh.1 — 2026-12-27
+
+- **移植汉化到上游 v0.9.1**（v0.9.0 “Moonshot” 原生运行时架构 + hotfix），补丁 `v0.9.1/larp-more-better-zh-0.9.1.patch`（27 文件 +4,656/−93，在干净 `v0.9.1` 上 `git apply --check` 通过）。
+- **启动器**：v0.8.1 的 i18n 框架与 1,496 条词典移植到重做后的启动器（三栏 Home、Native Setup 原生安装、9 标签页），新增 **1,029 条** 译文，共 **2,525 条**；手工解决 5 处 3-way 冲突（`gui.rs` 只读原因/释放旧 v0.5 缓存 toast、`legacy_cache.rs` 去掉已删除的 armed 逻辑、`mods_view.rs` 保留 0.9.1 写法、`paint.rs` 合并重复 `fit()` 为单一“先翻译再截断”实现）。
+- **游戏内 F10（Modern）/ F9**：在 `crates/larp-core/src/zh_text.rs` 追加 45 条新文案（F10 Menu Style 经典/现代、路径追踪、Lite、独立 RTAO、全速率远景光追阴影、RT BVH 质量、Ultra+ (Tier 4)、旧版音频限制、投影/真实（默认）及多行警告、太阳阴影锐度及说明、F9 新 HUD 片段等），词典 **657 条**；模拟旧表模板匹配确认 `Engine field 0x…` 等运行时拼接串已被旧模板覆盖。
+- **应对上游新增官方 i18n**：根目录 `locales/zh-CN.json`（489 条，供 F10 Classic 旧版 OG 菜单）保持上游原样，不覆盖；本补丁的 `launcher/locales/zh-CN.json` 与之无关。
+- **改为 GitHub Actions 云端编译**（`.github/workflows/build-v0.9.1.yml`，`windows-latest`，Rust 1.98.1）：本地不装编译器，自动编译 `larp-launcher.exe`、`larp_runtime.dll`（x86-64-v3 dist）、`larp_runtime_znver5.dll`（release-znver5）、`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe`，覆盖官方 `LarpMoreBetter-0.9.1.zip` 生成完整覆盖包与仅二进制包，并上传 artifacts / Release（tag `v0.9.1-zh*`）。
+- 存档：`v0.8.1/` 的补丁、说明与预览图原样保留。
+
 ## 0.8.1-zh.2 — 2026-12-25
 
 - **新增游戏内 F10 设置菜单与 F9 性能 HUD 简体中文汉化**（此前官方包 F9/F10 显示英文）：

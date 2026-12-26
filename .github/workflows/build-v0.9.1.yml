@@ -62,19 +62,9 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Free disk space
+      - name: Disk space before build
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Continue'
-          foreach ($p in @(
-            'C:\Android', 'C:\Program Files\Android', 'C:\Program Files (x86)\Android',
-            'C:\Program Files\dotnet', 'C:\Program Files\Microsoft SDKs\Azure',
-            "$env:AGENT_TOOLSDIRECTORY\Java_11", "$env:AGENT_TOOLSDIRECTORY\Java_17", "$env:AGENT_TOOLSDIRECTORY\Java_21",
-            "$env:AGENT_TOOLSDIRECTORY\Ruby", "$env:AGENT_TOOLSDIRECTORY\PyPy",
-            'C:\Program Files\Google\Chrome', 'C:\Program Files (x86)\Microsoft\Edge'
-          )) {
-            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
-          }
           Get-PSDrive C | Select-Object Used,Free
 
       - name: Build launcher (larp-launcher.exe)
@@ -89,6 +79,7 @@ jobs:
           New-Item -ItemType Directory -Force $out | Out-Null
           Copy-Item "target\x86_64-pc-windows-msvc\release\larp-launcher.exe" "$env:GITHUB_WORKSPACE\stage\larp-launcher.exe"
           Get-Item "$env:GITHUB_WORKSPACE\stage\larp-launcher.exe" | Select-Object Name,Length
+          Remove-Item "target" -Recurse -Force -ErrorAction SilentlyContinue
 
       - name: Build runtime x86-64-v3 (larp_runtime.dll, dist profile)
         shell: pwsh
