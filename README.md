@@ -13,7 +13,7 @@
 
 | LarpMoreBetter 版本 | 汉化范围 | 补丁 | 说明 | 预编译产物 |
 |---|---|---|---|---|
-| **v0.9.1**（`v0.9.1-zh.1`） | 启动器 `larp-launcher.exe` + `tools/` 下运行时 DLL、转换器、烘焙器 | [`v0.9.1/larp-more-better-zh-0.9.1.patch`](v0.9.1/larp-more-better-zh-0.9.1.patch) · 27 文件 +4,656/−93 | [v0.9.1/NOTES.md](v0.9.1/NOTES.md) | GitHub Actions 云端编译，Release `v0.9.1-zh.1`（完整覆盖包 + 仅二进制包） |
+| **v0.9.1**（`v0.9.1-zh.1`） | 启动器 `larp-launcher.exe` + `tools/` 下运行时 DLL、转换器、烘焙器 | [`v0.9.1/larp-more-better-zh-0.9.1.patch`](v0.9.1/larp-more-better-zh-0.9.1.patch) · 28 文件 +4,661/−93 | [v0.9.1/NOTES.md](v0.9.1/NOTES.md) | GitHub Actions 云端编译，Release `v0.9.1-zh.1`（完整覆盖包 + 仅二进制包） |
 | v0.8.1（`v0.8.1-zh.2`） | 启动器 `larp-launcher.exe` + `bin/larp.exe`、`bin/larp-znver5.exe` | [`v0.8.1/larp-more-better-zh-0.8.1.patch`](v0.8.1/larp-more-better-zh-0.8.1.patch) · 27 文件 +3,591/−96 | [v0.8.1/NOTES.md](v0.8.1/NOTES.md) | Release `v0.8.1-zh.2` |
 
 补丁针对上游 tag `v0.9.1`（`c3f21cd4`）源码树。启动器词典 `launcher/locales/zh-CN.json` **2,525 条**（v0.8.1 的 1,496 条 + v0.9.x 新界面 1,029 条），内置菜单词典 `crates/larp-core/src/zh_text.rs` **657 条**（v0.8.1 的 612 条 + v0.9.x 新增 F10/F9 文案 45 条），均支持 `{0}` 占位符模板与 `" · "` / `"  |  "` 分段翻译。英文界面路径保持原样（不替换任何源码英文常量），可随时切回英文。

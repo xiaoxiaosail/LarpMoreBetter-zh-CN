@@ -30,6 +30,6 @@
 
 ## 校验与复现
 
-- 补丁：`v0.9.1/larp-more-better-zh-0.9.1.patch`（27 文件 +4,656/−93），在干净 `v0.9.1` 上 `git apply --check` 通过。
+- 补丁：`v0.9.1/larp-more-better-zh-0.9.1.patch`（28 文件 +4,661/−93，含 1 处 clang-cl 路径兼容修复），在干净 `v0.9.1` 上 `git apply --check` 通过。
 - 工作流：`.github/workflows/build-v0.9.1.yml`，全部产物均由 GitHub Actions 编译，详见 [v0.9.1/NOTES.md](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/blob/main/v0.9.1/NOTES.md)。
 - 非官方汉化，与 LarpMoreBetter 作者无关；跟随上游 GPL-3.0 许可。问题请反馈到本仓库 Issues。

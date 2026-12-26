@@ -73,7 +73,24 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,009 个文件、+50
 
 ## 构建产物（GitHub Actions 结果）
 
-<!-- BUILD_RESULTS -->
+GitHub Actions 运行 [`51985886289`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51985886289)（`windows-latest`，2026-12-26 17:55:32Z → 18:43:11Z，约 48 分钟，全部步骤成功）。
+
+| 文件 | 大小（字节） | SHA-256 |
+|---|---:|---|
+| `LarpMoreBetter-0.9.1-zh-full.zip`（完整汉化包，官方包 + 汉化二进制 + `zh-CN-README.txt`） | 237,341,811 | `b3cc56525cde54c40abaad5e0ee3932264b721c22b6b641ac2df43776b3757b6` |
+| `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 7 个汉化二进制） | 44,444,016 | `1405bc69d2db9dd39fb21f7da3c44a3f8461f1d692f28545b291c628b5aa24ec` |
+
+| 二进制 | 大小（字节） | SHA-256 |
+|---|---:|---|
+| `larp-launcher.exe` | 11,997,184 | `078daec67cf2a661519ce15efaf0f465700d7e46077d71757c2b8e049f59746c` |
+| `tools/larp_runtime.dll` | 37,153,792 | `629171b010b727511ca2862cd22704c8ca547fc5990af06cf4fd94ce92fb48f2` |
+| `tools/larp_runtime_znver5.dll` | 37,533,696 | `426cf4de86cbfc7f16734c8ec0c5092ace3fb7b00d6f26443813505548ac6a07` |
+| `tools/larp-shader-baker.exe` | 12,730,368 | `cd1fa29f3ffa315e45d62761b68a0f48eab415448a5275b7fc676384ccba2e13` |
+| `tools/larp-baker.exe` | 2,871,296 | `230ec9116bc51f0d1f3d26dd2125f87ea33b3e6a6d7b6253ff4b7503ee74efd3` |
+| `tools/larp-convert.exe` | 1,635,328 | `77165b1243863d714267d453dc253a4cca8df8390d00979c629a1d0326674679` |
+| `tools/larp_hal.dll` | 243,712 | `b4d7390270e1f11d1d90ba16fb1b8a4055a0bacad608099f3ba3f038a7787c66` |
+
+下载后已本地复算两个 zip 的 SHA-256，与 GitHub Actions 产物 `SHA256SUMS.txt` 一致。产物包内结构：完整包顶层为 `LarpMoreBetter-0.9.1/` 共 48 个条目（含 `zh-CN-README.txt`）；`binaries.zip` 顶层为 `larp-launcher.exe` 与 `tools/` 下 6 个文件。
 
 ## 未汉化与已知事项
 
