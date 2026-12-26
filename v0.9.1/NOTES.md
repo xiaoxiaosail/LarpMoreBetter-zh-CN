@@ -61,43 +61,44 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,009 个文件、+50
 2. `git apply --whitespace=nowarn v0.9.1/larp-more-better-zh-0.9.1.patch`。
    - 补丁额外含 1 处 Windows/clang-cl 构建兼容修复：`crates/larp-hle/build.rs` 的 `build_opus()` 剥离 `Path::canonicalize()` 在 Windows 上返回的 `\\?\` 扩展路径前缀（与上游 PR #520 的修法一致），否则 clang-cl 无法解析 `third-party/opus-1.5.2` 内的相对头文件（如 `x86/vq_sse.h`）；不影响 MSVC 或其他平台。
 3. 安装 Rust **1.98.1**（`x86_64-pc-windows-msvc`，与上游 `rust-toolchain.toml` 一致）。
-4. 依次编译 7 个产物（全部 `--locked`）：
+4. 编译 3 个本地化产物（全部 `--locked`）：
    - `larp-launcher.exe`：`launcher/` 内 `cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher`
    - `larp_runtime.dll`：`RUSTFLAGS="-C target-cpu=x86-64-v3"` + `cargo build --profile dist --locked --target x86_64-pc-windows-msvc -p larp --lib`
    - `larp_runtime_znver5.dll`：`RUSTFLAGS="-C target-cpu=znver5"` + `cargo build --profile release-znver5 --locked --target x86_64-pc-windows-msvc -p larp --lib`（产物 `larp_runtime.dll` 改名）
-   - `larp-shader-baker.exe`：`cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-shader-baker`
-   - `larp-convert.exe`、`larp-baker.exe`、`larp_hal.dll`：`tools/larp-convert`、`tools/larp-baker`、`tools/larp-hal` 各自 `cargo build --locked --release`
-5. 组装 `LarpMoreBetter-0.9.1-zh-binaries.zip`（`larp-launcher.exe` + `tools\` 6 个文件）并生成 `SHA256SUMS.txt`。
-6. 在 runner 内下载官方 `LarpMoreBetter-0.9.1.zip`（GitHub 内网，快），解压后用汉化二进制覆盖同名文件，附 `zh-CN-README.txt`，重新打包为 `LarpMoreBetter-0.9.1-zh-full.zip`（记录 `official-file-list.txt` 供核对官方结构）。
+   - 其余工具（`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe`）上游源码未改，**直接保留官方 v0.9.1 包内原版**：`larp-convert` 会校验 `larp_hal.dll` 的固定 SHA-256（`66b97a85…`，对应 `--features full-sga157` 的直接启动 HAL），自行重编若不逐字节一致会导致 `--readonly-text requires the matching Cut 10c HAL`。
+5. 组装 `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 3 个本地化文件：`larp-launcher.exe` + `tools\larp_runtime.dll` + `tools\larp_runtime_znver5.dll`）。
+6. 在 runner 内下载官方 `LarpMoreBetter-0.9.1.zip`（GitHub 内网，快），解压后只覆盖上述 3 个汉化文件，其余文件（含 4 个官方工具）保持官方原样，附 `zh-CN-README.txt`，重新打包为 `LarpMoreBetter-0.9.1-zh-full.zip`（记录 `official-file-list.txt` 供核对官方结构）；最后生成 7 个二进制（3 个汉化 + 4 个官方未改）与两个 zip 的 `SHA256SUMS.txt`。
 7. 上传 artifacts（`LarpMoreBetter-0.9.1-zh`）；tag 构建时自动创建 Release 并上传两个 zip 与 `SHA256SUMS.txt`。
+
+> 2026-12-27 修正：首次成功构建时工作流顺带重编了未改动的 `tools/`，其中 `larp_hal.dll` 未启用 `full-sga157`，SHA-256 与 `larp-convert` 固定值不符，导致 Native Setup 报 `--readonly-text requires the matching Cut 10c HAL`。已改为保留官方未修改工具并重新打包，工作流已同步修正。
 
 ## 构建产物（GitHub Actions 结果）
 
-GitHub Actions 运行 [`51985886289`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51985886289)（`windows-latest`，2026-12-26 17:55:32Z → 18:43:11Z，约 48 分钟，全部步骤成功）。
+GitHub Actions 运行 [`51985886289`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51985886289)（`windows-latest`，2026-12-26 17:55:32Z → 18:43:11Z，约 48 分钟，全部步骤成功）编译了 3 个汉化二进制；发布包已按上面的修正方案重新组装（4 个未修改工具直接使用官方 v0.9.1 原版）。
 
 | 文件 | 大小（字节） | SHA-256 |
 |---|---:|---|
-| `LarpMoreBetter-0.9.1-zh-full.zip`（完整汉化包，官方包 + 汉化二进制 + `zh-CN-README.txt`） | 237,341,811 | `b3cc56525cde54c40abaad5e0ee3932264b721c22b6b641ac2df43776b3757b6` |
-| `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 7 个汉化二进制） | 44,444,016 | `1405bc69d2db9dd39fb21f7da3c44a3f8461f1d692f28545b291c628b5aa24ec` |
+| `LarpMoreBetter-0.9.1-zh-full.zip`（完整汉化包，官方包替换 3 个汉化文件 + `zh-CN-README.txt`） | 235,420,881 | `aa7ffd651890daa2e0ac011349b3c4e192a02209f3e37fef7b2ce384e0ed33d8` |
+| `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 3 个汉化二进制） | 36,091,152 | `0ba4cbfe99364b6bdbff6b0e5605659c55a8dc75d83376104e098dff3be36aa2` |
 
-| 二进制 | 大小（字节） | SHA-256 |
-|---|---:|---|
-| `larp-launcher.exe` | 11,997,184 | `078daec67cf2a661519ce15efaf0f465700d7e46077d71757c2b8e049f59746c` |
-| `tools/larp_runtime.dll` | 37,153,792 | `629171b010b727511ca2862cd22704c8ca547fc5990af06cf4fd94ce92fb48f2` |
-| `tools/larp_runtime_znver5.dll` | 37,533,696 | `426cf4de86cbfc7f16734c8ec0c5092ace3fb7b00d6f26443813505548ac6a07` |
-| `tools/larp-shader-baker.exe` | 12,730,368 | `cd1fa29f3ffa315e45d62761b68a0f48eab415448a5275b7fc676384ccba2e13` |
-| `tools/larp-baker.exe` | 2,871,296 | `230ec9116bc51f0d1f3d26dd2125f87ea33b3e6a6d7b6253ff4b7503ee74efd3` |
-| `tools/larp-convert.exe` | 1,635,328 | `77165b1243863d714267d453dc253a4cca8df8390d00979c629a1d0326674679` |
-| `tools/larp_hal.dll` | 243,712 | `b4d7390270e1f11d1d90ba16fb1b8a4055a0bacad608099f3ba3f038a7787c66` |
+| 二进制 | 来源 | 大小（字节） | SHA-256 |
+|---|---|---:|---|
+| `larp-launcher.exe` | GHA 编译（汉化） | 11,997,184 | `078daec67cf2a661519ce15efaf0f465700d7e46077d71757c2b8e049f59746c` |
+| `tools/larp_runtime.dll` | GHA 编译（汉化） | 37,153,792 | `629171b010b727511ca2862cd22704c8ca547fc5990af06cf4fd94ce92fb48f2` |
+| `tools/larp_runtime_znver5.dll` | GHA 编译（汉化） | 37,533,696 | `426cf4de86cbfc7f16734c8ec0c5092ace3fb7b00d6f26443813505548ac6a07` |
+| `tools/larp_hal.dll` | 官方 v0.9.1 原版（未改，保证固定哈希） | 328,704 | `66b97a85d0c9a94ba7425bc1725d70452f388ab5f7b114b9e2599e7c243782bb` |
+| `tools/larp-convert.exe` | 官方 v0.9.1 原版（未改） | 1,721,344 | `938538c598b30887859bfdf2383ccb84494529a63543f542f5f86160553db95b` |
+| `tools/larp-baker.exe` | 官方 v0.9.1 原版（未改） | 3,161,600 | `c854b5ce87f943c9aaea19159ca5b63c9b219b5dfca554668d94b97446c87c41` |
+| `tools/larp-shader-baker.exe` | 官方 v0.9.1 原版（未改） | 13,092,352 | `88eb3ed7b00a9e35d98893c19092c8cd1f090dee2544d3af38f4dd1c42de2f3d` |
 
-下载后已本地复算两个 zip 的 SHA-256，与 GitHub Actions 产物 `SHA256SUMS.txt` 一致。产物包内结构：完整包顶层为 `LarpMoreBetter-0.9.1/` 共 48 个条目（含 `zh-CN-README.txt`）；`binaries.zip` 顶层为 `larp-launcher.exe` 与 `tools/` 下 6 个文件。
+下载后已本地复算两个 zip 的 SHA-256，与 `SHA256SUMS.txt` 一致。产物包内结构：完整包顶层为 `LarpMoreBetter-0.9.1/` 共 47 个文件（含 `zh-CN-README.txt`）；`binaries.zip` 顶层为 `larp-launcher.exe` 与 `tools/` 下 2 个运行时 DLL。
 
 ## 未汉化与已知事项
 
 - **未汉化**：引擎/驱动底层异常英文报错（`{e:#}` / Win32 错误文本）、日志文件（`logs/`、`larp-startup.log`）、问题反馈包内容、CLI 子命令与终端输出、DLSS/FSR/XeSS/RenoDX 等品牌与模型专有名词、纯数值单位选项（nits / FPS / dB / MB）、`Engine field 0x...` 调试字段说明。未命中词典的极个别新格式动态串保留英文，不影响功能。
 - F10 的 **Classic (Legacy OG)** 菜单使用上游官方 `locales/zh-CN.json`（489 条），其覆盖范围以上游为准；若切回 Classic 发现个别未译词条，属于上游官方词典范围，不是本补丁的 `zh_text.rs`（该表只作用于 Modern 菜单与 F9）。
 - 启动器内“更新并重启”或重新解压官方包会覆盖回英文文件；升级上游新版本后需等本补丁重新适配。
-- 上游对原生运行时的文件做了可复现构建声明；本补丁改动了 `larp-core` / `larp-ui` / `larp-gpu` 源码，因此两个 `larp_runtime*.dll` 的哈希必然与官方不同，这是汉化的预期结果；`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe` 源码未改，哈希见上表（可能因 runner 环境/时间戳与官方略有差异，功能一致）。
+- 上游对原生运行时的文件做了可复现构建声明；本补丁改动了 `larp-core` / `larp-ui` / `larp-gpu` 源码，因此两个 `larp_runtime*.dll` 的哈希必然与官方不同，这是汉化的预期结果；`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe` 源码未改，发布包中直接保留官方 v0.9.1 原版（其中 `larp_hal.dll` 的固定 SHA-256 必须为 `66b97a85…`，否则 `larp-convert --readonly-text` 会拒绝执行）。
 - 与 v0.8.1 一样，本汉化不修改任何着色器源码与缓存键，不会导致额外重编着色器；v0.9.1 自身要求 v0.8.x 旧着色器缓存作废一次（上游行为，与本补丁无关）。
 - **已用官方 v0.9.1 完成过 Native Setup 的旧目录**：`larp-manifest.json` 的 `output_sha256` 记录了转换时 `larp_runtime.dll` 的 SHA-256；换成本汉化的 `larp_runtime.dll` 后，`native_setup/ready.rs` 的 `check_ready_with_runtime_variant()` 会检测到哈希不一致并提示 “The update changed larp_runtime.dll. Open the launcher and run setup again to update the executable and keep the texture packs”。按提示重跑 Native Setup（Prepare to Play / 预烘焙）即可：纹理包与源目录匹配会直接沿用，不会重新烘焙；只重做转换与依赖新运行时哈希的着色器步。全新目录直接使用汉化完整包不存在此问题。
-- `release-manifest.json` 保留官方原样（版本 `0.9.1`、`shader_cache_epoch` `v090-1`、组件 commit 等不变，供启动器读取版本/缓存纪元与更新校验；其中 `files` 里的 7 个被替换文件哈希仍是官方值——启动器本地运行不校验该字段，只有“在线更新下载包”才会按新包自己的 manifest 校验）。
+- `release-manifest.json` 保留官方原样（版本 `0.9.1`、`shader_cache_epoch` `v090-1`、组件 commit 等不变，供启动器读取版本/缓存纪元与更新校验；其中 `files` 里的 3 个被替换文件哈希仍是官方值——启动器本地运行不校验该字段，只有“在线更新下载包”才会按新包自己的 manifest 校验）。

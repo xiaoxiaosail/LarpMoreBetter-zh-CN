@@ -1,14 +1,14 @@
 # LarpMoreBetter v0.9.1 简体中文汉化（v0.9.1-zh.1）
 
-基于上游 **v0.9.1**（v0.9.0 “Moonshot” 原生运行时架构的 hotfix 版）的简体中文汉化，**由 GitHub Actions 云端从源码编译**（Rust 1.98.1，`windows-latest`），本地不安装任何编译器。
+基于上游 **v0.9.1**（v0.9.0 “Moonshot” 原生运行时架构的 hotfix 版）的简体中文汉化，汉化所需的启动器与两个运行时**由 GitHub Actions 云端从源码编译**（Rust 1.98.1，`windows-latest`），本地不安装任何编译器；上游源码未改的工具直接保留官方 v0.9.1 原版。
 
 ## 附件
 
 | 文件 | 说明 |
 |---|---|
-| `LarpMoreBetter-0.9.1-zh-full.zip` | 完整覆盖包：与官方 `LarpMoreBetter-0.9.1.zip` 结构相同，已把 `larp-launcher.exe` 与 `tools\` 下 6 个文件替换为汉化编译版，并附带 `zh-CN-README.txt`。官方 v0.9.1 目录解压覆盖即可。 |
-| `LarpMoreBetter-0.9.1-zh-binaries.zip` | 仅汉化二进制：`larp-launcher.exe` + `tools\`（`larp_runtime.dll`、`larp_runtime_znver5.dll`、`larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe`），方便只替换文件或用更新/校验清单。 |
-| `SHA256SUMS.txt` | 7 个二进制与两个 zip 的 SHA-256。 |
+| `LarpMoreBetter-0.9.1-zh-full.zip` | 完整覆盖包：与官方 `LarpMoreBetter-0.9.1.zip` 结构相同，只把 `larp-launcher.exe`、`tools\larp_runtime.dll`、`tools\larp_runtime_znver5.dll` 替换为汉化编译版，并附带 `zh-CN-README.txt`；其余文件（含 `larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe`）保持官方原版。 |
+| `LarpMoreBetter-0.9.1-zh-binaries.zip` | 仅 3 个汉化文件：`larp-launcher.exe` + `tools\larp_runtime.dll` + `tools\larp_runtime_znver5.dll`，方便只替换这 3 个文件。 |
+| `SHA256SUMS.txt` | 7 个二进制（3 个汉化 + 4 个官方未改工具）与两个 zip 的 SHA-256。 |
 
 ## 汉化内容
 
@@ -21,7 +21,7 @@
 
 1. 解压官方 `LarpMoreBetter-0.9.1.zip` 到任意目录（或使用你已有的官方 v0.9.1 安装目录，`data/`、`packs/`、`lmb.toml` 不用动）。
 2. 备份官方的 `larp-launcher.exe` 与 `tools\` 文件夹。
-3. 把 `LarpMoreBetter-0.9.1-zh-full.zip` 解压覆盖到该目录（或只把 `binaries.zip` 里的文件覆盖到 `larp-launcher.exe` 与 `tools\`）。
+3. 把 `LarpMoreBetter-0.9.1-zh-full.zip` 解压覆盖到该目录（或只把 `binaries.zip` 里的 3 个文件覆盖到对应位置）。**不要替换 `tools\larp_hal.dll` 与其它官方工具**：`larp-convert` 会校验 HAL 的固定 SHA-256，替换成不一致的构建会导致 `--readonly-text requires the matching Cut 10c HAL`。
 4. 运行 `larp-launcher.exe`。不需要重新烘焙纹理包；本汉化不改着色器源码，不影响缓存键。
    - **已用官方 v0.9.1 跑过 Native Setup 的目录**：换入汉化运行时后，启动器会提示 `The update changed larp_runtime.dll. Open the launcher and run setup again…`——按提示重跑一次 Native Setup（Prepare to Play）即可，纹理包会直接沿用、不会重烘。全新目录直接装完整包则不需要。
 5. 回滚：还原备份的 `larp-launcher.exe` 与 `tools\` 即可。
@@ -31,5 +31,5 @@
 ## 校验与复现
 
 - 补丁：`v0.9.1/larp-more-better-zh-0.9.1.patch`（28 文件 +4,661/−93，含 1 处 clang-cl 路径兼容修复），在干净 `v0.9.1` 上 `git apply --check` 通过。
-- 工作流：`.github/workflows/build-v0.9.1.yml`，全部产物均由 GitHub Actions 编译，详见 [v0.9.1/NOTES.md](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/blob/main/v0.9.1/NOTES.md)。
+- 工作流：`.github/workflows/build-v0.9.1.yml`，3 个汉化二进制均由 GitHub Actions 编译，详见 [v0.9.1/NOTES.md](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/blob/main/v0.9.1/NOTES.md)。
 - 非官方汉化，与 LarpMoreBetter 作者无关；跟随上游 GPL-3.0 许可。问题请反馈到本仓库 Issues。

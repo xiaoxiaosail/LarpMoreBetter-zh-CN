@@ -13,7 +13,7 @@
 
 | LarpMoreBetter 版本 | 汉化范围 | 补丁 | 说明 | 预编译产物 |
 |---|---|---|---|---|
-| **v0.9.1**（`v0.9.1-zh.1`） | 启动器 `larp-launcher.exe` + `tools/` 下运行时 DLL、转换器、烘焙器 | [`v0.9.1/larp-more-better-zh-0.9.1.patch`](v0.9.1/larp-more-better-zh-0.9.1.patch) · 28 文件 +4,661/−93 | [v0.9.1/NOTES.md](v0.9.1/NOTES.md) | GitHub Actions 云端编译，Release `v0.9.1-zh.1`（完整覆盖包 + 仅二进制包） |
+| **v0.9.1**（`v0.9.1-zh.1`） | 启动器 `larp-launcher.exe` + `tools/` 下两个运行时 DLL（其余工具保留官方原版） | [`v0.9.1/larp-more-better-zh-0.9.1.patch`](v0.9.1/larp-more-better-zh-0.9.1.patch) · 28 文件 +4,661/−93 | [v0.9.1/NOTES.md](v0.9.1/NOTES.md) | GitHub Actions 云端编译，Release `v0.9.1-zh.1`（完整覆盖包 + 仅二进制包） |
 | v0.8.1（`v0.8.1-zh.2`） | 启动器 `larp-launcher.exe` + `bin/larp.exe`、`bin/larp-znver5.exe` | [`v0.8.1/larp-more-better-zh-0.8.1.patch`](v0.8.1/larp-more-better-zh-0.8.1.patch) · 27 文件 +3,591/−96 | [v0.8.1/NOTES.md](v0.8.1/NOTES.md) | Release `v0.8.1-zh.2` |
 
 补丁针对上游 tag `v0.9.1`（`c3f21cd4`）源码树。启动器词典 `launcher/locales/zh-CN.json` **2,525 条**（v0.8.1 的 1,496 条 + v0.9.x 新界面 1,029 条），内置菜单词典 `crates/larp-core/src/zh_text.rs` **657 条**（v0.8.1 的 612 条 + v0.9.x 新增 F10/F9 文案 45 条），均支持 `{0}` 占位符模板与 `" · "` / `"  |  "` 分段翻译。英文界面路径保持原样（不替换任何源码英文常量），可随时切回英文。
@@ -37,21 +37,19 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,000 个文件、+50
 ### 方式 A：完整覆盖包（推荐）
 
 1. 备份官方目录里的 `larp-launcher.exe` 和 `tools\` 整个文件夹（改为 `.orig` 或复制一份）。
-2. 把 Release 附件 **`LarpMoreBetter-0.9.1-zh-full.zip`** 解压后覆盖到官方 v0.9.1 目录（它与官方包结构相同，只替换了 `larp-launcher.exe` 与 `tools\` 下 6 个文件，并附带 `zh-CN-README.txt`）。
+2. 把 Release 附件 **`LarpMoreBetter-0.9.1-zh-full.zip`** 解压后覆盖到官方 v0.9.1 目录（它与官方包结构相同，只替换了 `larp-launcher.exe`、`tools\larp_runtime.dll`、`tools\larp_runtime_znver5.dll` 这 3 个文件，并附带 `zh-CN-README.txt`）。
 3. 双击 `larp-launcher.exe` 运行即可。
 
 ### 方式 B：仅替换二进制（`LarpMoreBetter-0.9.1-zh-binaries.zip`）
 
-解压后得到 `larp-launcher.exe` 和 `tools\` 目录：把 `larp-launcher.exe` 覆盖到官方目录根，把 `tools\` 下 6 个文件覆盖到官方目录的 `tools\`：
+解压后得到 `larp-launcher.exe` 和 `tools\` 目录（仅 3 个汉化文件）：把 `larp-launcher.exe` 覆盖到官方目录根，把 `tools\` 下 2 个运行时 DLL 覆盖到官方目录的 `tools\`：
 
 | 文件 | 说明 |
 |---|---|
 | `tools\larp_runtime.dll` | x86-64-v3 运行时（Intel / AMD 非 Zen 5） |
 | `tools\larp_runtime_znver5.dll` | AMD Zen 5（如 9700X、9950X）运行时，启动器按 CPU 自动选择 |
-| `tools\larp_hal.dll` | 原生 HAL |
-| `tools\larp-convert.exe` | 原生安装转换器（生成 `larp.exe`） |
-| `tools\larp-baker.exe` | 纹理包烘焙器 |
-| `tools\larp-shader-baker.exe` | 着色器包烘焙器 |
+
+> `tools\larp_hal.dll`、`tools\larp-convert.exe`、`tools\larp-baker.exe`、`tools\larp-shader-baker.exe` 上游源码未改，**保持官方 v0.9.1 原版即可，不要替换**：`larp-convert` 会校验 HAL 的固定 SHA-256（`66b97a85…`），换成不一致的自行编译版会报 `--readonly-text requires the matching Cut 10c HAL`。
 
 > 回滚：把备份的 `.orig` 改回原名（或还原 `tools\`）即可。
 >
@@ -76,7 +74,7 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,000 个文件、+50
 
 ## 从源码构建
 
-上游引擎构建方式见根目录 `CREDITS.md`，启动器见 `launcher/README.md`；全部用纯 Cargo 命令构建，Rust 版本由 `rust-toolchain.toml` 锁定为 **1.98.1**。依赖：Windows x64、Git、Rust（MSVC `x86_64-pc-windows-msvc`）、VS 2022 Build Tools（C++ x64）、Windows SDK（含 `rc.exe` 与 `dxc.exe`）。**不需要在本地装任何编译器**：本仓库的 GitHub Actions 工作流 [`.github/workflows/build-v0.9.1.yml`](.github/workflows/build-v0.9.1.yml) 会在 `windows-latest` 上自动完成全部编译、覆盖官方包并上传 Release。
+上游引擎构建方式见根目录 `CREDITS.md`，启动器见 `launcher/README.md`；全部用纯 Cargo 命令构建，Rust 版本由 `rust-toolchain.toml` 锁定为 **1.98.1**。依赖：Windows x64、Git、Rust（MSVC `x86_64-pc-windows-msvc`）、VS 2022 Build Tools（C++ x64）、Windows SDK（含 `rc.exe` 与 `dxc.exe`）。**不需要在本地装任何编译器**：本仓库的 GitHub Actions 工作流 [`.github/workflows/build-v0.9.1.yml`](.github/workflows/build-v0.9.1.yml) 会在 `windows-latest` 上自动编译 3 个汉化二进制、覆盖官方包并上传 Release；未修改的官方工具直接沿用官方包原版。
 
 ```powershell
 # 1. 克隆上游 v0.9.1 并套用整合补丁
@@ -99,17 +97,9 @@ $env:RUSTFLAGS = "-C target-cpu=znver5"
 cargo build --profile release-znver5 --locked --target x86_64-pc-windows-msvc -p larp --lib
 # 产物：target/x86_64-pc-windows-msvc/release-znver5/larp_runtime.dll（改名 larp_runtime_znver5.dll）
 Remove-Item Env:RUSTFLAGS
-
-# 5. 着色器包烘焙器（产物：target/x86_64-pc-windows-msvc/release/larp-shader-baker.exe）
-cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-shader-baker
-
-# 6. tools 下的三个独立工作区（各自目录内执行，产物在各自 target\release\）
-cd tools\larp-convert; cargo build --locked --release; cd ..\..
-cd tools\larp-baker;   cargo build --locked --release; cd ..\..   # 需先初始化子模块 vendor/libdeflate
-cd tools\larp-hal;     cargo build --locked --release; cd ..\..
 ```
 
-最终目录布局与官方 v0.9.1 包一致：`larp-launcher.exe` 在根目录，`larp_runtime.dll` / `larp_runtime_znver5.dll` / `larp_hal.dll` / `larp-convert.exe` / `larp-baker.exe` / `larp-shader-baker.exe` 在 `tools\` 下。
+最终需要替换的只有 3 个文件：`larp-launcher.exe`（根目录）、`tools\larp_runtime.dll`、`tools\larp_runtime_znver5.dll`。`tools\` 下的 `larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe` 请保留官方 v0.9.1 包内原版（`larp-convert` 会校验 HAL 的固定 SHA-256）。
 
 ## 目录结构
 
@@ -139,4 +129,4 @@ LarpMoreBetter-zh-CN/
 
 ### English summary
 
-Unofficial Simplified Chinese localization for LarpMoreBetter **v0.9.1** (the hotfix of the v0.9.0 "Moonshot" native runtime rewrite). It patches the rebuilt Desktop Launcher (`larp-launcher.exe`, 2,525 catalog entries) and the in-game **F10 Modern menu / F9 performance HUD** inside `larp_runtime.dll` and `larp_runtime_znver5.dll` (657-entry `zh_text` table + templates, plus a system Microsoft YaHei fallback in `larp-ui`). The Classic (Legacy OG) F10 menu uses upstream's own `locales/zh-CN.json`. A GitHub Actions workflow builds all seven outputs on `windows-latest` (Rust 1.98.1, x86-64-v3 `dist` and Zen 5 `release-znver5` Fat-LTO profiles, plus `larp_hal.dll`, `larp-convert.exe`, `larp-baker.exe`, `larp-shader-baker.exe`), overlays them onto the official v0.9.1 package and publishes Release assets. Licensed under GPL-3.0, same as upstream. Not affiliated with the LarpMoreBetter project.
+Unofficial Simplified Chinese localization for LarpMoreBetter **v0.9.1** (the hotfix of the v0.9.0 "Moonshot" native runtime rewrite). It patches the rebuilt Desktop Launcher (`larp-launcher.exe`, 2,525 catalog entries) and the in-game **F10 Modern menu / F9 performance HUD** inside `larp_runtime.dll` and `larp_runtime_znver5.dll` (657-entry `zh_text` table + templates, plus a system Microsoft YaHei fallback in `larp-ui`). The Classic (Legacy OG) F10 menu uses upstream's own `locales/zh-CN.json`. A GitHub Actions workflow builds these three localized binaries on `windows-latest` (Rust 1.98.1, x86-64-v3 `dist` and Zen 5 `release-znver5` Fat-LTO profiles), overlays them onto the official v0.9.1 package (unmodified upstream tools such as `larp_hal.dll` stay byte-identical to the official package because `larp-convert` pins the HAL SHA-256) and publishes Release assets. Licensed under GPL-3.0, same as upstream. Not affiliated with the LarpMoreBetter project.

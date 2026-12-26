@@ -105,51 +105,7 @@ jobs:
           Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime_znver5.dll" | Select-Object Name,Length
           Remove-Item "target\x86_64-pc-windows-msvc\release-znver5" -Recurse -Force -ErrorAction SilentlyContinue
 
-      - name: Build shader baker (larp-shader-baker.exe, release profile)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          cd $env:GITHUB_WORKSPACE\src
-          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
-          cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-shader-baker
-          Copy-Item "target\x86_64-pc-windows-msvc\release\larp-shader-baker.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-shader-baker.exe"
-          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-shader-baker.exe" | Select-Object Name,Length
-
-      - name: Build larp-convert
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          cd $env:GITHUB_WORKSPACE\src\tools\larp-convert
-          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
-          cargo build --locked --release
-          Copy-Item "target\release\larp-convert.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-convert.exe"
-          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-convert.exe" | Select-Object Name,Length
-
-      - name: Build larp-baker
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          cd $env:GITHUB_WORKSPACE\src\tools\larp-baker
-          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
-          cargo build --locked --release
-          Copy-Item "target\release\larp-baker.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-baker.exe"
-          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-baker.exe" | Select-Object Name,Length
-
-      - name: Build larp-hal (larp_hal.dll)
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
-          cd $env:GITHUB_WORKSPACE\src\tools\larp-hal
-          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
-          cargo build --locked --release
-          Copy-Item "target\release\larp_hal.dll" "$env:GITHUB_WORKSPACE\stage\tools\larp_hal.dll"
-          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_hal.dll" | Select-Object Name,Length
-
-      - name: Assemble binaries package and checksums
+      - name: Assemble binaries package
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -159,20 +115,11 @@ jobs:
           New-Item -ItemType Directory -Force $dist | Out-Null
           foreach ($f in @(
             'larp-launcher.exe',
-            'tools\larp_runtime.dll', 'tools\larp_runtime_znver5.dll', 'tools\larp_hal.dll',
-            'tools\larp-convert.exe', 'tools\larp-baker.exe', 'tools\larp-shader-baker.exe'
+            'tools\larp_runtime.dll', 'tools\larp_runtime_znver5.dll'
           )) {
             if (-not (Test-Path (Join-Path $stage $f))) { throw "missing build output: $f" }
           }
           Compress-Archive -Path "$stage\*" -DestinationPath "$dist\LarpMoreBetter-0.9.1-zh-binaries.zip" -Force
-          Get-ChildItem -Recurse -File $stage | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-            "{0}  {1}" -f $hash, $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
-          } | Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
-          Get-ChildItem -Recurse -File $stage | ForEach-Object {
-            "{0,12} {1}" -f $_.Length, $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
-          } | Set-Content "$dist\build-info.txt" -Encoding utf8
-          Get-Content "$dist\SHA256SUMS.txt"
 
       - name: Download official v0.9.1 package and overlay zh-CN binaries
         shell: pwsh
@@ -198,36 +145,50 @@ jobs:
           Get-ChildItem -Recurse -File $full | ForEach-Object {
             "{0,12} {1}" -f $_.Length, $_.FullName.Substring($full.Length + 1).Replace('\', '/')
           } | Set-Content "$dist\official-file-list.txt" -Encoding utf8
+          # Only the 3 localized binaries are replaced. The unmodified upstream tools
+          # (larp_hal.dll, larp-convert.exe, larp-baker.exe, larp-shader-baker.exe) stay
+          # byte-identical to the official package: larp-convert pins the HAL SHA-256.
           Copy-Item "$stage\larp-launcher.exe" (Join-Path $launcherDir 'larp-launcher.exe') -Force
           $toolsDir = Join-Path $launcherDir 'tools'
-          New-Item -ItemType Directory -Force $toolsDir | Out-Null
-          Get-ChildItem -File "$stage\tools" | ForEach-Object {
-            $existing = @(Get-ChildItem -Path $full -Recurse -File -Filter $_.Name)
-            if ($existing.Count -gt 0) {
-              foreach ($e in $existing) { Copy-Item $_.FullName $e.FullName -Force }
-            } else {
-              Copy-Item $_.FullName (Join-Path $toolsDir $_.Name) -Force
-            }
+          foreach ($f in @('larp_runtime.dll', 'larp_runtime_znver5.dll')) {
+            Copy-Item (Join-Path "$stage\tools" $f) (Join-Path $toolsDir $f) -Force
           }
           @"
           LarpMoreBetter v0.9.1 简体中文汉化（非官方）
           -------------------------------------------------
-          本目录里的 larp-launcher.exe 与 tools\ 下的以下文件为本仓库从源码编译的汉化版：
+          本目录里的以下 3 个文件是本仓库从源码编译的汉化版：
+            larp-launcher.exe                桌面启动器（全界面简体中文）
             tools\larp_runtime.dll            x86-64-v3 运行时（dist，Fat LTO）
             tools\larp_runtime_znver5.dll     AMD Zen 5 运行时（release-znver5，Fat LTO）
-            tools\larp_hal.dll                原生 HAL
-            tools\larp-convert.exe            原生安装转换器
-            tools\larp-baker.exe              纹理包烘焙器
-            tools\larp-shader-baker.exe       着色器包烘焙器
-          其余文件（docs/、shaders/ 等）与官方 LarpMoreBetter-0.9.1.zip 完全相同。
+          其余文件（包括 tools\larp_hal.dll、tools\larp-convert.exe、tools\larp-baker.exe、
+          tools\larp-shader-baker.exe 等）与官方 LarpMoreBetter-0.9.1.zip 完全相同，未做改动
+          （转换器会校验 HAL 的固定 SHA-256，因此 HAL 等未修改工具保持官方原版）。
           汉化补丁源码：https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN
           "@ | Set-Content (Join-Path $launcherDir 'zh-CN-README.txt') -Encoding utf8
           Compress-Archive -Path "$full\*" -DestinationPath "$dist\LarpMoreBetter-0.9.1-zh-full.zip" -Force
-          $lines = Get-Content "$dist\SHA256SUMS.txt"
+          $entries = @()
+          foreach ($f in @('larp-launcher.exe', 'tools\larp_runtime.dll', 'tools\larp_runtime_znver5.dll')) {
+            $p = Join-Path $launcherDir $f
+            $entries += [pscustomobject]@{ Rel = $f; Path = $p }
+          }
+          foreach ($f in @('tools\larp_hal.dll', 'tools\larp-convert.exe', 'tools\larp-baker.exe', 'tools\larp-shader-baker.exe')) {
+            $p = Join-Path $launcherDir $f
+            if (-not (Test-Path $p)) { throw "official tool missing: $f" }
+            $entries += [pscustomobject]@{ Rel = $f; Path = $p }
+          }
+          $lines = @()
+          $info = @()
+          foreach ($e in $entries) {
+            $item = Get-Item $e.Path
+            $hash = (Get-FileHash $e.Path -Algorithm SHA256).Hash.ToLower()
+            $lines += "{0}  {1}" -f $hash, $e.Rel
+            $info += "{0,12} {1}" -f $item.Length, $e.Rel
+          }
           foreach ($z in @('LarpMoreBetter-0.9.1-zh-full.zip', 'LarpMoreBetter-0.9.1-zh-binaries.zip')) {
             $lines += "{0}  {1}" -f (Get-FileHash "$dist\$z" -Algorithm SHA256).Hash.ToLower(), $z
           }
           $lines | Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
+          $info | Set-Content "$dist\build-info.txt" -Encoding utf8
           Get-Content "$dist\SHA256SUMS.txt"
           Get-ChildItem $dist -File | Select-Object Name,Length
 
