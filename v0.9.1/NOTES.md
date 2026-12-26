@@ -74,16 +74,16 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,009 个文件、+50
 
 ## 构建产物（GitHub Actions 结果）
 
-GitHub Actions 运行 [`51985886289`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51985886289)（`windows-latest`，2026-12-26 17:55:32Z → 18:43:11Z，约 48 分钟，全部步骤成功）编译了 3 个汉化二进制；发布包已按上面的修正方案重新组装（4 个未修改工具直接使用官方 v0.9.1 原版）。
+GitHub Actions 运行 [`51985886289`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51985886289)（`windows-latest`，约 48 分钟）编译了 3 个汉化二进制；随后的 launcher-only 运行 [`51994341543`](https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN/actions/runs/51994341543) 修复了内置签名 fixture 被 CRLF 破坏的问题并重编 `larp-launcher.exe`（约 5 分钟），两个运行时沿用哈希不变的 `629171b0…` / `426cf4de…`。发布包已按 4 个未修改工具使用官方 v0.9.1 原版的方案组装。
 
 | 文件 | 大小（字节） | SHA-256 |
 |---|---:|---|
-| `LarpMoreBetter-0.9.1-zh-full.zip`（完整汉化包，官方包替换 3 个汉化文件 + `zh-CN-README.txt`） | 235,420,881 | `aa7ffd651890daa2e0ac011349b3c4e192a02209f3e37fef7b2ce384e0ed33d8` |
-| `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 3 个汉化二进制） | 36,091,152 | `0ba4cbfe99364b6bdbff6b0e5605659c55a8dc75d83376104e098dff3be36aa2` |
+| `LarpMoreBetter-0.9.1-zh-full.zip`（完整汉化包，官方包替换 3 个汉化文件 + `zh-CN-README.txt`） | 237,780,242 | `8856eef93389c73994adf69c1b0d20d794cb7e1bdee92a03b83941bcb21088b9` |
+| `LarpMoreBetter-0.9.1-zh-binaries.zip`（仅 3 个汉化二进制） | 37,304,766 | `168d790a421bf8df133611fd3f37a17fb5e0accb20a8bfab78bb7a4a84680ea3` |
 
 | 二进制 | 来源 | 大小（字节） | SHA-256 |
 |---|---|---:|---|
-| `larp-launcher.exe` | GHA 编译（汉化） | 11,997,184 | `078daec67cf2a661519ce15efaf0f465700d7e46077d71757c2b8e049f59746c` |
+| `larp-launcher.exe` | GHA 编译（汉化，LF 修复版） | 11,992,064 | `7fb00f3b9a3ae42bf1b2f7bde4a4382d3a2e752a265f8b3599210a201deacefd` |
 | `tools/larp_runtime.dll` | GHA 编译（汉化） | 37,153,792 | `629171b010b727511ca2862cd22704c8ca547fc5990af06cf4fd94ce92fb48f2` |
 | `tools/larp_runtime_znver5.dll` | GHA 编译（汉化） | 37,533,696 | `426cf4de86cbfc7f16734c8ec0c5092ace3fb7b00d6f26443813505548ac6a07` |
 | `tools/larp_hal.dll` | 官方 v0.9.1 原版（未改，保证固定哈希） | 328,704 | `66b97a85d0c9a94ba7425bc1725d70452f388ab5f7b114b9e2599e7c243782bb` |

@@ -2,6 +2,8 @@
 
 基于上游 **v0.9.1**（v0.9.0 “Moonshot” 原生运行时架构的 hotfix 版）的简体中文汉化，汉化所需的启动器与两个运行时**由 GitHub Actions 云端从源码编译**（Rust 1.98.1，`windows-latest`），本地不安装任何编译器；上游源码未改的工具直接保留官方 v0.9.1 原版。
 
+> **2026-12-27 修复**：Windows runner 的 `core.autocrlf=true` 检出曾把内置 Ed25519 签名的 `launcher/compat/v0.6/index.sha256` 和兼容 JSON 转成 CRLF，导致汉化启动器报 `signature error: Verification equation was not satisfied`。工作流已改为强制 LF 检出并校验；启动器已重编（`larp-launcher.exe` SHA-256 `7fb00f3b…`），两个运行时哈希不变。附件已替换为修复版。
+
 ## 附件
 
 | 文件 | 说明 |

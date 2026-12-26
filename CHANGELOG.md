@@ -8,7 +8,8 @@
 - **应对上游新增官方 i18n**：根目录 `locales/zh-CN.json`（489 条，供 F10 Classic 旧版 OG 菜单）保持上游原样，不覆盖；本补丁的 `launcher/locales/zh-CN.json` 与之无关。
 - **改为 GitHub Actions 云端编译**（`.github/workflows/build-v0.9.1.yml`，`windows-latest`，Rust 1.98.1）：本地不装编译器，自动编译 3 个汉化二进制 `larp-launcher.exe`、`larp_runtime.dll`（x86-64-v3 dist）、`larp_runtime_znver5.dll`（release-znver5）；上游未修改的 `larp_hal.dll`、`larp-convert.exe`、`larp-baker.exe`、`larp-shader-baker.exe` 保持官方 v0.9.1 原版（`larp-convert` 会校验 HAL 固定 SHA-256 `66b97a85…`）。覆盖官方 `LarpMoreBetter-0.9.1.zip` 生成完整覆盖包与仅二进制包，并上传 artifacts / Release（tag `v0.9.1-zh*`）。
 - 补丁含 1 处 Windows/clang-cl 构建兼容修复：`crates/larp-hle/build.rs` 剥离 `Path::canonicalize()` 返回的 `\\?\` 前缀（与上游 PR #520 修法一致），避免 clang-cl 编译内置 opus 时找不到 `x86/vq_sse.h`。
-- **GitHub Actions 构建成功**（run 51985886289，约 48 分钟）：3 个汉化二进制编译通过；发现工作流顺带重编的 `larp_hal.dll` 未启用 `full-sga157`、与 `larp-convert` 固定的 HAL SHA-256 不符，会导致 Native Setup 报 `--readonly-text requires the matching Cut 10c HAL`。已改为保留官方未修改工具并重新打包，产出 `LarpMoreBetter-0.9.1-zh-full.zip`（235,420,881 B）与 `LarpMoreBetter-0.9.1-zh-binaries.zip`（36,091,152 B），校验值见 `v0.9.1/NOTES.md`。
+- **GitHub Actions 构建成功**（run 51985886289，约 48 分钟）：3 个汉化二进制编译通过；发现工作流顺带重编的 `larp_hal.dll` 未启用 `full-sga157`、与 `larp-convert` 固定的 HAL SHA-256 不符，会导致 Native Setup 报 `--readonly-text requires the matching Cut 10c HAL`。已改为保留官方未修改工具并重新打包，产出 `LarpMoreBetter-0.9.1-zh-full.zip`（原 235,420,881 B）与 `LarpMoreBetter-0.9.1-zh-binaries.zip`（原 36,091,152 B）。
+- **修复启动器签名校验失败**：Windows runner 的 `core.autocrlf=true` 检出把内置 Ed25519 签名的 `launcher/compat/v0.6/index.sha256` 与 compat JSON 转成 CRLF，启动时报 `signature error: Verification equation was not satisfied`。工作流在检出前设置 `core.autocrlf=false` 并校验 fixture 全为 LF、摘要匹配；通过 launcher-only 模式重编启动器（`7fb00f3b…`），运行时哈希不变，产出 `LarpMoreBetter-0.9.1-zh-full.zip`（237,780,242 B）与 `LarpMoreBetter-0.9.1-zh-binaries.zip`（37,304,766 B），校验值见 `v0.9.1/NOTES.md`。
 - 存档：`v0.8.1/` 的补丁、说明与预览图原样保留。
 
 ## 0.8.1-zh.2 — 2026-12-25
