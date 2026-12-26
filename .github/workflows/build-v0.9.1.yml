@@ -1,0 +1,283 @@
+name: Build v0.9.1 zh-CN
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'v0.9.1/*.patch'
+      - '.github/workflows/build-v0.9.1.yml'
+    tags:
+      - 'v0.9.1-zh*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-v0.9.1-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_NET_RETRY: '10'
+  RUST_BACKTRACE: '1'
+
+jobs:
+  build:
+    name: Windows x64 build (GitHub-hosted, no local toolchain)
+    runs-on: windows-latest
+    timeout-minutes: 355
+    steps:
+      - name: Checkout localization repo (patch + docs)
+        uses: actions/checkout@v4
+        with:
+          path: zh
+
+      - name: Checkout upstream v0.9.1 source (with submodules)
+        uses: actions/checkout@v4
+        with:
+          repository: larp-more-better/larp-more-better
+          ref: v0.9.1
+          path: src
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Apply zh-CN patch
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          git apply --whitespace=nowarn "$env:GITHUB_WORKSPACE\zh\v0.9.1\larp-more-better-zh-0.9.1.patch"
+          git status --short | Select-Object -First 40
+
+      - name: Install Rust 1.98.1 (from rust-toolchain.toml)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          rustup toolchain install 1.98.1 --profile minimal --target x86_64-pc-windows-msvc
+          rustup override set 1.98.1
+          rustc --version
+          cargo --version
+
+      - name: Free disk space
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          foreach ($p in @(
+            'C:\Android', 'C:\Program Files\Android', 'C:\Program Files (x86)\Android',
+            'C:\Program Files\dotnet', 'C:\Program Files\Microsoft SDKs\Azure',
+            "$env:AGENT_TOOLSDIRECTORY\Java_11", "$env:AGENT_TOOLSDIRECTORY\Java_17", "$env:AGENT_TOOLSDIRECTORY\Java_21",
+            "$env:AGENT_TOOLSDIRECTORY\Ruby", "$env:AGENT_TOOLSDIRECTORY\PyPy",
+            'C:\Program Files\Google\Chrome', 'C:\Program Files (x86)\Microsoft\Edge'
+          )) {
+            if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Recurse -Force -ErrorAction SilentlyContinue }
+          }
+          Get-PSDrive C | Select-Object Used,Free
+
+      - name: Build launcher (larp-launcher.exe)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src\launcher
+          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+          cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher
+          $out = "$env:GITHUB_WORKSPACE\stage\tools"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item "target\x86_64-pc-windows-msvc\release\larp-launcher.exe" "$env:GITHUB_WORKSPACE\stage\larp-launcher.exe"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\larp-launcher.exe" | Select-Object Name,Length
+
+      - name: Build runtime x86-64-v3 (larp_runtime.dll, dist profile)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
+          cargo build --profile dist --locked --target x86_64-pc-windows-msvc -p larp --lib
+          Copy-Item "target\x86_64-pc-windows-msvc\dist\larp_runtime.dll" "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime.dll"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime.dll" | Select-Object Name,Length
+          Remove-Item "target\x86_64-pc-windows-msvc\dist" -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Build runtime Zen 5 (larp_runtime_znver5.dll, release-znver5 profile)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          $env:RUSTFLAGS = '-C target-cpu=znver5'
+          cargo build --profile release-znver5 --locked --target x86_64-pc-windows-msvc -p larp --lib
+          Copy-Item "target\x86_64-pc-windows-msvc\release-znver5\larp_runtime.dll" "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime_znver5.dll"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_runtime_znver5.dll" | Select-Object Name,Length
+          Remove-Item "target\x86_64-pc-windows-msvc\release-znver5" -Recurse -Force -ErrorAction SilentlyContinue
+
+      - name: Build shader baker (larp-shader-baker.exe, release profile)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src
+          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+          cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-shader-baker
+          Copy-Item "target\x86_64-pc-windows-msvc\release\larp-shader-baker.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-shader-baker.exe"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-shader-baker.exe" | Select-Object Name,Length
+
+      - name: Build larp-convert
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src\tools\larp-convert
+          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+          cargo build --locked --release
+          Copy-Item "target\release\larp-convert.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-convert.exe"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-convert.exe" | Select-Object Name,Length
+
+      - name: Build larp-baker
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src\tools\larp-baker
+          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+          cargo build --locked --release
+          Copy-Item "target\release\larp-baker.exe" "$env:GITHUB_WORKSPACE\stage\tools\larp-baker.exe"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp-baker.exe" | Select-Object Name,Length
+
+      - name: Build larp-hal (larp_hal.dll)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          cd $env:GITHUB_WORKSPACE\src\tools\larp-hal
+          Remove-Item Env:RUSTFLAGS -ErrorAction SilentlyContinue
+          cargo build --locked --release
+          Copy-Item "target\release\larp_hal.dll" "$env:GITHUB_WORKSPACE\stage\tools\larp_hal.dll"
+          Get-Item "$env:GITHUB_WORKSPACE\stage\tools\larp_hal.dll" | Select-Object Name,Length
+
+      - name: Assemble binaries package and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $stage = "$env:GITHUB_WORKSPACE\stage"
+          $dist = "$env:GITHUB_WORKSPACE\dist"
+          New-Item -ItemType Directory -Force $dist | Out-Null
+          foreach ($f in @(
+            'larp-launcher.exe',
+            'tools\larp_runtime.dll', 'tools\larp_runtime_znver5.dll', 'tools\larp_hal.dll',
+            'tools\larp-convert.exe', 'tools\larp-baker.exe', 'tools\larp-shader-baker.exe'
+          )) {
+            if (-not (Test-Path (Join-Path $stage $f))) { throw "missing build output: $f" }
+          }
+          Compress-Archive -Path "$stage\*" -DestinationPath "$dist\LarpMoreBetter-0.9.1-zh-binaries.zip" -Force
+          Get-ChildItem -Recurse -File $stage | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+            "{0}  {1}" -f $hash, $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+          } | Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
+          Get-ChildItem -Recurse -File $stage | ForEach-Object {
+            "{0,12} {1}" -f $_.Length, $_.FullName.Substring($stage.Length + 1).Replace('\', '/')
+          } | Set-Content "$dist\build-info.txt" -Encoding utf8
+          Get-Content "$dist\SHA256SUMS.txt"
+
+      - name: Download official v0.9.1 package and overlay zh-CN binaries
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dist = "$env:GITHUB_WORKSPACE\dist"
+          $stage = "$env:GITHUB_WORKSPACE\stage"
+          $off = "$dist\official"
+          New-Item -ItemType Directory -Force $off | Out-Null
+          gh release download v0.9.1 -R larp-more-better/larp-more-better -p LarpMoreBetter-0.9.1.zip -D $off --clobber
+          $zip = Join-Path $off 'LarpMoreBetter-0.9.1.zip'
+          if (-not (Test-Path $zip)) { throw 'official zip missing' }
+          $full = "$dist\full"
+          New-Item -ItemType Directory -Force $full | Out-Null
+          tar.exe -xf $zip -C $full
+          $launchers = @(Get-ChildItem -Path $full -Recurse -File -Filter 'larp-launcher.exe')
+          if ($launchers.Count -lt 1) { throw 'official package has no larp-launcher.exe' }
+          $launcherDir = $launchers[0].DirectoryName
+          Write-Host "official launcher dir: $launcherDir"
+          Get-ChildItem -Recurse -File $full | ForEach-Object {
+            "{0,12} {1}" -f $_.Length, $_.FullName.Substring($full.Length + 1).Replace('\', '/')
+          } | Set-Content "$dist\official-file-list.txt" -Encoding utf8
+          Copy-Item "$stage\larp-launcher.exe" (Join-Path $launcherDir 'larp-launcher.exe') -Force
+          $toolsDir = Join-Path $launcherDir 'tools'
+          New-Item -ItemType Directory -Force $toolsDir | Out-Null
+          Get-ChildItem -File "$stage\tools" | ForEach-Object {
+            $existing = @(Get-ChildItem -Path $full -Recurse -File -Filter $_.Name)
+            if ($existing.Count -gt 0) {
+              foreach ($e in $existing) { Copy-Item $_.FullName $e.FullName -Force }
+            } else {
+              Copy-Item $_.FullName (Join-Path $toolsDir $_.Name) -Force
+            }
+          }
+          @"
+          LarpMoreBetter v0.9.1 简体中文汉化（非官方）
+          -------------------------------------------------
+          本目录里的 larp-launcher.exe 与 tools\ 下的以下文件为本仓库从源码编译的汉化版：
+            tools\larp_runtime.dll            x86-64-v3 运行时（dist，Fat LTO）
+            tools\larp_runtime_znver5.dll     AMD Zen 5 运行时（release-znver5，Fat LTO）
+            tools\larp_hal.dll                原生 HAL
+            tools\larp-convert.exe            原生安装转换器
+            tools\larp-baker.exe              纹理包烘焙器
+            tools\larp-shader-baker.exe       着色器包烘焙器
+          其余文件（docs/、shaders/ 等）与官方 LarpMoreBetter-0.9.1.zip 完全相同。
+          汉化补丁源码：https://github.com/xiaoxiaosail/LarpMoreBetter-zh-CN
+          "# | Set-Content (Join-Path $launcherDir 'zh-CN-README.txt') -Encoding utf8
+          Compress-Archive -Path "$full\*" -DestinationPath "$dist\LarpMoreBetter-0.9.1-zh-full.zip" -Force
+          $lines = Get-Content "$dist\SHA256SUMS.txt"
+          foreach ($z in @('LarpMoreBetter-0.9.1-zh-full.zip', 'LarpMoreBetter-0.9.1-zh-binaries.zip')) {
+            $lines += "{0}  {1}" -f (Get-FileHash "$dist\$z" -Algorithm SHA256).Hash.ToLower(), $z
+          }
+          $lines | Set-Content "$dist\SHA256SUMS.txt" -Encoding ascii
+          Get-Content "$dist\SHA256SUMS.txt"
+          Get-ChildItem $dist -File | Select-Object Name,Length
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: LarpMoreBetter-0.9.1-zh
+          path: |
+            dist/LarpMoreBetter-0.9.1-zh-full.zip
+            dist/LarpMoreBetter-0.9.1-zh-binaries.zip
+            dist/SHA256SUMS.txt
+            dist/build-info.txt
+            dist/official-file-list.txt
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Publish GitHub Release (tag builds)
+        if: startsWith(github.ref, 'refs/tags/v0.9.1-zh')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tag = $env:GITHUB_REF_NAME
+          $notes = "$env:GITHUB_WORKSPACE\zh\v0.9.1\RELEASE_NOTES.md"
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view $tag -R $env:GITHUB_REPOSITORY 2>$null | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not $exists) {
+            if (Test-Path $notes) {
+              gh release create $tag -R $env:GITHUB_REPOSITORY --title "$tag — LarpMoreBetter v0.9.1 简体中文汉化" --notes-file $notes
+            } else {
+              gh release create $tag -R $env:GITHUB_REPOSITORY --title "$tag — LarpMoreBetter v0.9.1 简体中文汉化" --generate-notes
+            }
+          } elseif (Test-Path $notes) {
+            gh release edit $tag -R $env:GITHUB_REPOSITORY --notes-file $notes
+          }
+          gh release upload $tag -R $env:GITHUB_REPOSITORY --clobber `
+            dist/LarpMoreBetter-0.9.1-zh-full.zip `
+            dist/LarpMoreBetter-0.9.1-zh-binaries.zip `
+            dist/SHA256SUMS.txt `
+            dist/build-info.txt
