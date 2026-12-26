@@ -5,8 +5,8 @@
 | 项目 | 值 |
 |---|---|
 | 上游 | `larp-more-better/larp-more-better` tag `v0.9.1`（commit `c3f21cd43be8e24455b70d22fba810e429a3ef28`，“Release v0.9.1 hotfix”，基于 v0.9.0 Moonshot） |
-| 整合补丁 | `v0.9.1/larp-more-better-zh-0.9.1.patch`（336,637 B，纯 LF，SHA-256 `ff48f73a800e7aff245576cd8ed395765727805a4699cbe02854ee180db4d430`） |
-| 改动统计 | 27 个文件，+4,656 / −93（含启动器与引擎/运行时两部分） |
+| 整合补丁 | `v0.9.1/larp-more-better-zh-0.9.1.patch`（337,253 B，纯 LF，SHA-256 `a527e6c0c3782dc2fd29fd3b086df2911eb1b4427ee96ef584cf56b9c7d83fd3`） |
+| 改动统计 | 28 个文件，+4,661 / −93（含启动器、引擎/运行时，以及 1 处 Windows/clang-cl 构建兼容修复） |
 | 启动器词典 | `launcher/locales/zh-CN.json`：2,525 条（LF 规范化 SHA-256 `f115fb2a16be7b2997867b5ab34568219275810d5e564350293c4efd31f7cac8`；v0.8.1 的 1,496 条 + v0.9.x 新界面 1,029 条） |
 | 内置菜单词典 | `crates/larp-core/src/zh_text.rs`：657 条精确映射（v0.8.1 的 612 条 + v0.9.x 新增 F10/F9 文案 45 条）+ `{0}` 模板 + 分段匹配 |
 | 编译方式 | **GitHub Actions 云端编译**（`.github/workflows/build-v0.9.1.yml`，`windows-latest`，Rust 1.98.1），本地不安装任何编译器 |
@@ -59,6 +59,7 @@ v0.9.0 “Moonshot” 是一次大规模重写（上游约 1,009 个文件、+50
 
 1. `actions/checkout` 拉取本仓库（补丁 + 文档），再拉取上游 `larp-more-better/larp-more-better@v0.9.1`（含子模块 `tools/larp-baker/vendor/libdeflate`）。
 2. `git apply --whitespace=nowarn v0.9.1/larp-more-better-zh-0.9.1.patch`。
+   - 补丁额外含 1 处 Windows/clang-cl 构建兼容修复：`crates/larp-hle/build.rs` 的 `build_opus()` 剥离 `Path::canonicalize()` 在 Windows 上返回的 `\\?\` 扩展路径前缀（与上游 PR #520 的修法一致），否则 clang-cl 无法解析 `third-party/opus-1.5.2` 内的相对头文件（如 `x86/vq_sse.h`）；不影响 MSVC 或其他平台。
 3. 安装 Rust **1.98.1**（`x86_64-pc-windows-msvc`，与上游 `rust-toolchain.toml` 一致）。
 4. 依次编译 7 个产物（全部 `--locked`）：
    - `larp-launcher.exe`：`launcher/` 内 `cargo build --locked --release --target x86_64-pc-windows-msvc -p larp-launcher`

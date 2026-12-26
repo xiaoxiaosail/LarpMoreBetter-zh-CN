@@ -1003,6 +1003,22 @@ index 81eec45..28effc7 100644
          span(COLUMNS.saturating_sub(larp_core::i18n::display_width(&text) as u16), text, tone)
      }
  
+diff --git a/crates/larp-hle/build.rs b/crates/larp-hle/build.rs
+index 7a8da4f..01d3cdc 100644
+--- a/crates/larp-hle/build.rs
++++ b/crates/larp-hle/build.rs
+@@ -391,6 +391,11 @@ fn build_opus(compiler: Compiler, out_dir: &Path) {
+         .join("third-party")
+         .join("opus-1.5.2");
+     let root = root.canonicalize().unwrap_or(root);
++    let root = root
++        .to_str()
++        .and_then(|s| s.strip_prefix(r"\\?\"))
++        .map(PathBuf::from)
++        .unwrap_or(root);
+     println!("cargo:rerun-if-changed={}", root.display());
+     assert!(
+         root.join("include").join("opus.h").exists(),
 diff --git a/crates/larp-ingame-ui/Cargo.toml b/crates/larp-ingame-ui/Cargo.toml
 index 5fe219b..ba2794f 100644
 --- a/crates/larp-ingame-ui/Cargo.toml
